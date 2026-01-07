@@ -1,0 +1,93 @@
+use classicmodels;
+select * from employees;
+
+-- a.	Fetch the employee number, first name and last name of those employees who are working as Sales Rep reporting to employee with employeenumber 1102 
+select distinct employeenumber, lastname, firstname from employees where jobtitle = 'Sales Rep' and reportsTo = 1102;
+select * from products;
+
+-- b.	Show the unique productline values containing the word cars at the end from the products table.
+select * from products where productline like '%cars%';
+
+
+-- c.	Using the OrderDetails table, identify the top 10 products (by productCode) with the highest total order quantity across all orders.
+select * from orderdetails;
+select productcode, sum(quantityordered) as total_orders from orderdetails group by productcode order by total_orders desc limit 10;
+
+-- d.	Company wants to analyse payment frequency by month. Extract the month name from the payment date to count the total number of payments for each month and include only those months with a payment count exceeding 20. Sort the results by total number of payments in descending order.  
+select * from payments;
+select monthname(paymentdate) as payment_month, count(*) as total_payments_count from payments group by monthname(paymentdate) 
+having total_payments_count > 20 order by total_payments_count desc;
+
+-- e.Create a new database named and Customers_Orders and add the following tables as per the description
+create database customers_orderss;
+use customers_orderss;
+create table customerss(customer_id int auto_increment primary key, first_name varchar(50) not null, last_name varchar(50) not null, 
+email varchar(100) unique, phone_numbers varchar(50));
+select * from customerss;
+
+-- f.	Create a table named Orders to store information about customer orders. Include the following columns:
+create table orderss(order_id int auto_increment primary key, customer_id int, order_date date, total_amount decimal(10,2), 
+constraint fk_customer foreign key (customer_id) references customerss(customer_id),
+constraint chk_total_amount check (total_amount > 0));
+
+-- g.List the top 5 countries (by order count) that Classic Models ships to
+select * from customers;
+select * from orderss;
+ select c.country, count(o.ordernumber) as total_orders from customers c
+ join orders o on c.customernumber=o.customernumber
+ group by c.country order by total_orders desc limit 5;
+ 
+ -- h. Create a table project with below fields.
+ select * from project;
+ select m.fullname as manager_name ,e.fullname as employee_name
+ from project e left join project m on m.employeeid=e.mangerid;
+ 
+ -- i.
+ create table facilities (Facility_id int , Name varchar(50), state varchar(50), country varchar(50));
+ alter table facilities modify facility_id int primary key auto_increment, 
+ add city varchar(100) not null after name; 
+ select * from facilities;
+ 
+ 
+ -- j.
+ -- product_line, total_sales, no_of_orders
+ select * from products;
+ select * from orders;
+ select * from productlines;
+ select * from orderdetails;
+ 
+ k.
+create view product_category_sale as select p.productline, sum(od.quantityordered*od.priceeach) as total_sales,
+ count(distinct o.ordernumber) as total_orders from products p join productlines pl on p.productline=pl.productline
+  join orderdetails od on p.productcode=od.productcode join orders o on od.ordernumber=o.ordernumber
+  group by p.productline order by total_sales desc;
+  
+  select * from product_category_sale;
+  
+  select * from customers;
+  select * from payments;
+  
+
+l.
+delimiter //
+create procedure get_country_payment() 
+begin select c.country as country, year(p.paymentdate) as year, 
+round(sum(p.amount)/1000,0) as total_amount
+from customers c join payments p on c.customernumber=p.customernumber 
+group by c.country, year(p.paymentdate);
+ end //
+delimiter ;
+show create procedure get_country_payment;
+call get_country_payment;
+
+
+select * from orders;
+select * from customers;
+
+-- M.Using customers and orders tables, rank the customers based on their order frequency.
+with total_orders_c as (select c.customername, count(distinct o.ordernumber) as total_orders
+from customers c  join orders o on
+c.customernumber=o.customernumber 
+group by c.customername, c.customernumber)
+select customername, total_orders, 
+dense_rank() over (order by total_orders desc) as rnk from total_orders_c;
